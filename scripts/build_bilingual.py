@@ -21,6 +21,7 @@ from reportlab.platypus import Paragraph
 
 EXPECTED_PAGES = 127
 EXPECTED_B64_SHA256 = "d646c0c7547ca559c63b069238ff35689210fdb6d80469cd07ed63807e26c0ff"
+BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
 
 ROOT = Path(__file__).resolve().parents[1]
 CHUNKS_DIR = ROOT / "translations" / "chunks"
@@ -29,8 +30,42 @@ RENDERS_DIR = ROOT / "build" / "renders"
 OUTPUT = ROOT / "papers" / "Wang-Zahl-Kakeya-3D-Chinese-Bilingual.pdf"
 
 
+def recover_missing_character(parts: list[str], damaged_index: int) -> str:
+    """Recover one missing Base64 character using the known complete SHA-256."""
+    damaged = parts[damaged_index]
+    prefix = "".join(parts[:damaged_index])
+    suffix = "".join(parts[damaged_index + 1 :])
+
+    if len(damaged) != 5999:
+        raise RuntimeError(
+            f"Expected a 5,999-character damaged segment, found {len(damaged)}"
+        )
+
+    prefix_hasher = hashlib.sha256(prefix.encode("ascii"))
+    suffix_bytes = suffix.encode("ascii")
+
+    for position in range(len(damaged) + 1):
+        remainder = damaged[position:].encode("ascii") + suffix_bytes
+        for character in BASE64_ALPHABET:
+            candidate_hasher = prefix_hasher.copy()
+            candidate_hasher.update(character.encode("ascii"))
+            candidate_hasher.update(remainder)
+            if candidate_hasher.hexdigest() == EXPECTED_B64_SHA256:
+                repaired = damaged[:position] + character + damaged[position:]
+                print(
+                    "Recovered missing Base64 character "
+                    f"{character!r} at damaged-segment offset {position}."
+                )
+                return prefix + repaired + suffix
+
+        if position < len(damaged):
+            prefix_hasher.update(damaged[position].encode("ascii"))
+
+    raise RuntimeError("Could not recover the missing Base64 character")
+
+
 def load_translations() -> dict[str, str]:
-    chunks = [
+    chunk_paths = [
         CHUNKS_DIR / "chunk_00.b64",
         CHUNKS_DIR / "chunk_01.b64",
         CHUNKS_DIR / "chunk_02.b64",
@@ -41,12 +76,18 @@ def load_translations() -> dict[str, str]:
         CHUNKS_DIR / "chunk_05.b64",
         CHUNKS_DIR / "chunk_06.b64",
     ]
-    missing = [str(path) for path in chunks if not path.exists()]
+    missing = [str(path) for path in chunk_paths if not path.exists()]
     if missing:
         raise RuntimeError(f"Missing translation data files: {missing}")
 
-    encoded = "".join(path.read_text(encoding="utf-8").strip() for path in chunks)
+    parts = [path.read_text(encoding="utf-8").strip() for path in chunk_paths]
+    encoded = "".join(parts)
     digest = hashlib.sha256(encoded.encode("ascii")).hexdigest()
+
+    if digest != EXPECTED_B64_SHA256:
+        encoded = recover_missing_character(parts, damaged_index=6)
+        digest = hashlib.sha256(encoded.encode("ascii")).hexdigest()
+
     if digest != EXPECTED_B64_SHA256:
         raise RuntimeError(f"Translation data checksum mismatch: {digest}")
 
