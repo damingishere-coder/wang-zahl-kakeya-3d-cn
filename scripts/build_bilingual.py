@@ -20,7 +20,7 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
 EXPECTED_PAGES = 127
-EXPECTED_B64_SHA256 = "d646c0c7547ca559c63b069238ff35689210fdb6d80469cd07ed63807e26c0ff"
+EXPECTED_B64_SHA256 = "78681f3125b1ddaa9e6f3c0f525f9d6391e9a5dfca5f8ac8704756acae631152"
 
 ROOT = Path(__file__).resolve().parents[1]
 CHUNKS_DIR = ROOT / "translations" / "chunks"
