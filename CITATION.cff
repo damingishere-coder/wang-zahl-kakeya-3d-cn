@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Please cite the original paper rather than this repository or the unofficial translation."
+title: "Volume Estimates for Unions of Convex Sets, and the Kakeya Set Conjecture in Three Dimensions"
+type: article
+authors:
+  - family-names: Wang
+    given-names: Hong
+  - family-names: Zahl
+    given-names: Joshua
+year: 2025
+date-released: 2025-02-24
+doi: 10.48550/arXiv.2502.17655
+url: "https://arxiv.org/abs/2502.17655"
+repository-code: "https://github.com/damingishere-coder/wang-zahl-kakeya-3d-cn"
+license: CC-BY-4.0
