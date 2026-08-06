@@ -1,0 +1,33 @@
+name: 译本勘误 / Translation correction
+description: 报告中文译本中的翻译、术语或排版问题
+title: "[勘误] "
+labels:
+  - translation
+body:
+  - type: input
+    id: page
+    attributes:
+      label: PDF 页码
+      placeholder: 例如：第 42 页
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: 原文位置
+      description: 请填写英文原句、定理编号、公式编号或小节名称。
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: 当前译文或问题
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 建议修改
+      description: 可补充理由或参考译法。
+    validations:
+      required: true
