@@ -20,18 +20,30 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
 EXPECTED_PAGES = 127
-EXPECTED_B64_SHA256 = "78681f3125b1ddaa9e6f3c0f525f9d6391e9a5dfca5f8ac8704756acae631152"
+EXPECTED_B64_SHA256 = "d646c0c7547ca559c63b069238ff35689210fdb6d80469cd07ed63807e26c0ff"
 
 ROOT = Path(__file__).resolve().parents[1]
 CHUNKS_DIR = ROOT / "translations" / "chunks"
+FIXED_DIR = ROOT / "translations" / "chunks_fixed"
 RENDERS_DIR = ROOT / "build" / "renders"
 OUTPUT = ROOT / "papers" / "Wang-Zahl-Kakeya-3D-Chinese-Bilingual.pdf"
 
 
 def load_translations() -> dict[str, str]:
-    chunks = sorted(CHUNKS_DIR.glob("chunk_*.b64"))
-    if not chunks:
-        raise RuntimeError("No translation data chunks were found")
+    chunks = [
+        CHUNKS_DIR / "chunk_00.b64",
+        CHUNKS_DIR / "chunk_01.b64",
+        CHUNKS_DIR / "chunk_02.b64",
+        CHUNKS_DIR / "chunk_03.b64",
+        FIXED_DIR / "chunk_04_part_0.b64",
+        FIXED_DIR / "chunk_04_part_1.b64",
+        FIXED_DIR / "chunk_04_part_2.b64",
+        CHUNKS_DIR / "chunk_05.b64",
+        CHUNKS_DIR / "chunk_06.b64",
+    ]
+    missing = [str(path) for path in chunks if not path.exists()]
+    if missing:
+        raise RuntimeError(f"Missing translation data files: {missing}")
 
     encoded = "".join(path.read_text(encoding="utf-8").strip() for path in chunks)
     digest = hashlib.sha256(encoded.encode("ascii")).hexdigest()
