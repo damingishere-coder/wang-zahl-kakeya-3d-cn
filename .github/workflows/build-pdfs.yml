@@ -1,0 +1,73 @@
+name: Build and publish paper PDFs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_bilingual.py"
+      - "translations/chunks/**"
+      - ".github/workflows/build-pdfs.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-pdfs:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python -m pip install --upgrade pip
+          python -m pip install reportlab pillow
+
+      - name: Download the original paper from arXiv
+        run: |
+          mkdir -p papers build/renders
+          curl -L --fail --retry 5 --retry-delay 3 \
+            -A "Mozilla/5.0" \
+            -o papers/Wang-Zahl-Kakeya-3D-Original-English.pdf \
+            https://arxiv.org/pdf/2502.17655
+
+      - name: Render original pages
+        run: |
+          pdftoppm -jpeg -r 120 -jpegopt quality=90 \
+            papers/Wang-Zahl-Kakeya-3D-Original-English.pdf \
+            build/renders/page
+          test "$(find build/renders -name 'page-*.jpg' | wc -l)" -eq 127
+
+      - name: Build the Chinese bilingual PDF
+        run: python scripts/build_bilingual.py
+
+      - name: Validate generated PDFs
+        run: |
+          test -s papers/Wang-Zahl-Kakeya-3D-Original-English.pdf
+          test -s papers/Wang-Zahl-Kakeya-3D-Chinese-Bilingual.pdf
+          pdfinfo papers/Wang-Zahl-Kakeya-3D-Original-English.pdf | grep -Eq '^Pages:[[:space:]]+127$'
+          pdfinfo papers/Wang-Zahl-Kakeya-3D-Chinese-Bilingual.pdf | grep -Eq '^Pages:[[:space:]]+127$'
+          ls -lh papers/*.pdf
+
+      - name: Commit the PDFs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add papers/*.pdf
+          if git diff --cached --quiet; then
+            echo "PDF files are already up to date."
+            exit 0
+          fi
+          git commit -m "docs: publish original and Chinese bilingual PDFs"
+          git push
